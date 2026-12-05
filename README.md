@@ -18,28 +18,28 @@
 
 ## Запуск
 
-Понадобится Docker с Compose. Из корня репозитория запусти:
+Понадобится Docker с Compose. Выполните команду из корня репозитория.
 
 ```bash
 docker compose up -d --build
 ```
 
-Открой Airflow на [localhost:8088](http://localhost:8088). Имя пользователя — `admin`. Сгенерированный пароль можно посмотреть после запуска интерфейса:
+Откройте Airflow на [localhost:8088](http://localhost:8088). Войдите под именем пользователя `admin`. Чтобы узнать пароль, выполните команду после запуска интерфейса.
 
 ```bash
 docker compose exec airflow cat /opt/airflow/simple_auth_manager_passwords.json.generated
 ```
 
-В интерфейсе запусти DAG `delivery_quality` с параметром `batch_date` равным `2026-01-15`. Для второго дня укажи `2026-01-16`. DAG запускается вручную, чтобы можно было работать с конкретным входным файлом.
+В интерфейсе запустите DAG `delivery_quality` с параметром `batch_date`, равным `2026-01-15`. Для второго дня укажите `2026-01-16`. DAG запускается вручную, чтобы можно было работать с конкретным входным файлом.
 
-Результат загрузки и витрину можно посмотреть через `psql`:
+Проверьте результат загрузки и витрину через `psql`.
 
 ```bash
 docker compose exec postgres psql -U delivery -d warehouse -c "SELECT batch_date, input_rows, accepted_rows, rejected_rows, reject_counts FROM audit.batch_loads ORDER BY batch_date"
 docker compose exec postgres psql -U delivery -d warehouse -c "TABLE mart.delivery_daily"
 ```
 
-В каждом из двух файлов по 124 записи: 120 заказов должны пройти проверки, четыре — получить причину отклонения. Чтобы проверить повторный запуск, загрузи первый день ещё раз и сравни количество заказов и значения в витрине.
+В каждом из двух файлов по 124 записи: 120 заказов должны пройти проверки, четыре — получить причину отклонения. Чтобы проверить повторный запуск, загрузите первый день ещё раз и сравните количество заказов и значения в витрине.
 
 ### Запуск загрузки отдельно от Airflow
 
@@ -48,14 +48,14 @@ docker compose up -d --wait postgres
 docker compose run --rm --no-deps --entrypoint python airflow -m delivery_dwh load --date 2026-01-15 --data-dir /opt/airflow/project/data
 ```
 
-Проверить CSV и причины отклонения можно локально с Python 3.12:
+Для локальной проверки CSV и причин отклонения выполните команды с Python 3.12.
 
 ```bash
 python -m delivery_dwh inspect --date 2026-01-15
 python -m unittest discover -s tests -v
 ```
 
-Сгенерировать отдельный набор из 10 000 заказов на день:
+Чтобы сгенерировать отдельный набор из 10 000 заказов на день, выполните команду.
 
 ```bash
 python -m delivery_dwh.generate_demo --start 2026-01-17 --days 1 --orders 10000
@@ -70,4 +70,4 @@ docker compose up -d --wait postgres
 docker compose run --rm --no-deps --entrypoint python -e DELIVERY_DWH_TEST_DSN=postgresql://delivery:delivery@postgres:5432/warehouse airflow -m unittest discover -s /opt/airflow/project/tests -v
 ```
 
-Остановить контейнеры можно командой `docker compose down`.
+Чтобы остановить контейнеры, выполните `docker compose down`.
