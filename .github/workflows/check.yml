@@ -1,0 +1,25 @@
+name: Pipeline checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - name: Start PostgreSQL and build Airflow
+        run: |
+          docker compose up -d --wait postgres
+          docker compose build airflow
+      - name: Test CSV validation and PostgreSQL loading
+        run: |
+          docker compose run --rm --no-deps --entrypoint python -e DELIVERY_DWH_TEST_DSN=postgresql://delivery:delivery@postgres:5432/warehouse airflow -m unittest discover -s /opt/airflow/project/tests -v
+      - name: Run the Airflow DAG
+        run: |
+          docker compose run --rm --no-deps airflow db migrate
+          docker compose run --rm --no-deps airflow dags test -c '{"batch_date":"2026-01-15"}' delivery_quality
+          docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U delivery -d warehouse -Atc "SELECT accepted_rows, rejected_rows FROM audit.batch_loads WHERE batch_date = DATE '2026-01-15'" | grep -Fx '120|4'
